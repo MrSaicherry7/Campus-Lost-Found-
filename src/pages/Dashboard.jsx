@@ -1,90 +1,78 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, ClipboardList } from 'lucide-react';
-import ItemCard from '../components/ItemCard';
+import { PlusCircle, Search } from 'lucide-react';
 import { getItems } from '../services/storage';
+import ItemCard from '../components/ItemCard';
 
-function Dashboard() {
-  const items = getItems();
+export default function Dashboard() {
+  const [items, setItems] = useState([]);
+
+  useEffect(() => {
+    setItems(getItems());
+  }, []);
+
+  const totalCount = items.length;
+  const lostCount = items.filter((item) => item.status === 'lost').length;
+  const foundCount = items.filter((item) => item.status === 'found').length;
   const recentItems = items.slice(0, 4);
 
-  // TODO: Calculate statistics dynamically from stored items in localStorage
-  const staticStats = {
-    total: 10,
-    lost: 5,
-    found: 5,
-  };
-
-  const handleRefresh = () => {
-    // TODO: Reload items from localStorage and update dashboard state
-    console.log('TODO: Refresh dashboard items');
-  };
-
   return (
-    <div className="page-container">
-      <section className="hero-box">
+    <section className="page-container">
+      <div className="hero">
         <h1>Campus Lost &amp; Found</h1>
         <p>
-          A central place for students to report lost belongings, post found
-          items, and check recent campus reports.
+          A centralized board for students and campus help desks to report missing items,
+          list found belongings, and reunite them faster.
         </p>
         <div className="hero-actions">
-          <Link to="/report-lost" className="btn-primary">
+          <Link to="/report-lost" className="btn btn-primary">
+            <PlusCircle size={18} />
             Report Lost Item
           </Link>
-          <Link to="/report-found" className="btn-secondary">
+          <Link to="/report-found" className="btn btn-success">
+            <PlusCircle size={18} />
             Report Found Item
           </Link>
-          <Link to="/browse" className="btn-link">
+          <Link to="/browse" className="btn btn-secondary">
+            <Search size={18} />
             Browse All Items
           </Link>
         </div>
-      </section>
+      </div>
 
-      <section className="section-block">
-        <h2>Summary (Static Placeholder)</h2>
-        {/* TODO: Replace hardcoded counts with live counts from getItems() */}
-        <div className="stats-grid">
-          <div className="stat-card">
-            <ClipboardList size={18} />
-            <div>
-              <p className="stat-number">{staticStats.total}</p>
-              <p className="stat-label">Total Reports</p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <AlertCircle size={18} />
-            <div>
-              <p className="stat-number">{staticStats.lost}</p>
-              <p className="stat-label">Lost Items</p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <CheckCircle2 size={18} />
-            <div>
-              <p className="stat-number">{staticStats.found}</p>
-              <p className="stat-label">Found Items</p>
-            </div>
-          </div>
+      <div className="stats-grid">
+        <div className="stat-card">
+          <span className="stat-label">Total Reports</span>
+          <strong className="stat-value">{totalCount}</strong>
         </div>
-      </section>
-
-      <section className="section-block">
-        <div className="section-header">
-          <h2>Recently Added Sample Items</h2>
-          <button type="button" className="btn-secondary" onClick={handleRefresh}>
-            Refresh List
-          </button>
+        <div className="stat-card stat-lost">
+          <span className="stat-label">Lost Items</span>
+          <strong className="stat-value">{lostCount}</strong>
         </div>
+        <div className="stat-card stat-found">
+          <span className="stat-label">Found Items</span>
+          <strong className="stat-value">{foundCount}</strong>
+        </div>
+      </div>
 
-        {/* TODO: Add empty state if no items exist */}
+      <div className="section-header">
+        <h2>Recent Reports</h2>
+        <Link to="/browse" className="link-inline">
+          View all &rarr;
+        </Link>
+      </div>
+
+      {recentItems.length > 0 ? (
         <div className="items-grid">
           {recentItems.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}
         </div>
-      </section>
-    </div>
+      ) : (
+        <div className="empty-state">
+          <p>No items have been reported yet.</p>
+        </div>
+      )}
+    </section>
   );
 }
-
-export default Dashboard;

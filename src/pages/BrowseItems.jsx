@@ -1,41 +1,60 @@
-import { useState } from 'react';
-import ItemCard from '../components/ItemCard';
-import SearchBar from '../components/SearchBar';
+import { useState, useMemo } from 'react';
+import { PackageSearch, RotateCcw } from 'lucide-react';
 import { CATEGORIES } from '../data/sampleItems';
 import { getItems } from '../services/storage';
+import SearchBar from '../components/SearchBar';
+import ItemCard from '../components/ItemCard';
 
-function BrowseItems() {
+export default function BrowseItems() {
+  const [items] = useState(() => getItems());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('all');
 
-  const items = getItems();
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
 
-  // TODO: Filter `items` using `searchQuery` (name, description, location)
-  // TODO: Filter `items` using `selectedCategory`
-  // TODO: Add a status filter (All / Lost / Found)
-  const displayedItems = items;
+    return items.filter((item) => {
+      const matchesQuery =
+        !query ||
+        item.name.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query) ||
+        item.location.toLowerCase().includes(query);
 
-  const handleClearFilters = () => {
+      const matchesCategory =
+        selectedCategory === 'All' || item.category === selectedCategory;
+
+      const matchesStatus =
+        statusFilter === 'all' || item.status === statusFilter;
+
+      return matchesQuery && matchesCategory && matchesStatus;
+    });
+  }, [items, searchQuery, selectedCategory, statusFilter]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' || selectedCategory !== 'All' || statusFilter !== 'all';
+
+  const handleResetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('All');
+    setStatusFilter('all');
   };
 
   return (
-    <div className="page-container">
-      <h1>Browse Lost &amp; Found Items</h1>
-      <p className="page-subtitle">
-        Search through reported belongings across campus.
-      </p>
+    <section className="page-container">
+      <div className="page-header">
+        <h1>Browse Lost &amp; Found Items</h1>
+        <p>Search reported belongings across campus or filter by category and status.</p>
+      </div>
 
       <div className="filters-bar">
         <SearchBar value={searchQuery} onChange={setSearchQuery} />
 
-        <div className="filter-control">
-          <label htmlFor="category-select">Category:</label>
+        <div className="filter-controls">
           <select
-            id="category-select"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label="Filter by category"
           >
             <option value="All">All Categories</option>
             {CATEGORIES.map((category) => (
@@ -44,25 +63,52 @@ function BrowseItems() {
               </option>
             ))}
           </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+          >
+            <option value="all">All Statuses</option>
+            <option value="lost">Lost Only</option>
+            <option value="found">Found Only</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleResetFilters}
+            >
+              <RotateCcw size={15} />
+              Reset
+            </button>
+          )}
         </div>
-
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={handleClearFilters}
-        >
-          Reset
-        </button>
       </div>
 
-      {/* TODO: Display an empty state message when displayedItems.length === 0 */}
-      <div className="items-grid">
-        {displayedItems.map((item) => (
-          <ItemCard key={item.id} item={item} />
-        ))}
-      </div>
-    </div>
+      <p className="results-count">
+        Showing <strong>{filteredItems.length}</strong> of <strong>{items.length}</strong> items
+      </p>
+
+      {filteredItems.length > 0 ? (
+        <div className="items-grid">
+          {filteredItems.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
+      ) : (
+        <div className="empty-state">
+          <PackageSearch size={48} />
+          <h2>No matching items found</h2>
+          <p>
+            Try adjusting your search keywords or clearing your active category and status filters.
+          </p>
+          <button type="button" className="btn btn-primary" onClick={handleResetFilters}>
+            Reset All Filters
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
-
-export default BrowseItems;

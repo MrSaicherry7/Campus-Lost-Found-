@@ -1,28 +1,30 @@
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 
-function SearchBar({ value, onChange }) {
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // TODO: Wire search submission / filtering logic in BrowseItems
-    console.log('TODO: Search submitted with query:', value);
-  };
-
+export default function SearchBar({
+  value,
+  onChange,
+  placeholder = 'Search by item name, description, or location...',
+}) {
   return (
-    <form className="search-bar" onSubmit={handleSubmit}>
-      <div className="search-input-wrapper">
-        <Search size={16} />
-        <input
-          type="text"
-          placeholder="Search items by name, description, or location..."
-          value={value}
-          onChange={(e) => onChange && onChange(e.target.value)}
-        />
-      </div>
-      <button type="submit" className="btn-secondary">
-        Search
-      </button>
-    </form>
+    <div className="search-bar">
+      <Search size={18} className="search-icon" aria-hidden="true" />
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label="Search lost and found items"
+      />
+      {value && (
+        <button
+          type="button"
+          className="search-clear-btn"
+          onClick={() => onChange('')}
+          aria-label="Clear search"
+        >
+          <X size={16} />
+        </button>
+      )}
+    </div>
   );
 }
-
-export default SearchBar;

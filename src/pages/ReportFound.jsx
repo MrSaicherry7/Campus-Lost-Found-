@@ -1,124 +1,184 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle, AlertCircle } from 'lucide-react';
 import { CATEGORIES } from '../data/sampleItems';
+import { saveItem } from '../services/storage';
+import { validateItemForm } from '../utils/validation';
 
-function ReportFound() {
-  const [formData, setFormData] = useState({
-    name: '',
-    category: CATEGORIES[0],
-    description: '',
-    location: '',
-    date: '',
-    contact: '',
-  });
-  const [statusMessage, setStatusMessage] = useState('');
+const INITIAL_FORM = {
+  name: '',
+  category: '',
+  description: '',
+  location: '',
+  date: new Date().toISOString().split('T')[0],
+  contact: '',
+};
+
+export default function ReportFound() {
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [createdItem, setCreatedItem] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // TODO: Validate form inputs and show field-level error messages
-    // TODO: Persist the found item via saveItem({ ...formData, status: 'found' })
-    // TODO: Redirect to /browse or /items/:id after saving
-    console.log('Placeholder Found Item submission:', formData);
-    setStatusMessage(
-      'Placeholder submit triggered. Saving to LocalStorage is not implemented yet.'
-    );
+    setSubmitError('');
+
+    const validationErrors = validateItemForm(formData);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    try {
+      const saved = saveItem({ ...formData, status: 'found' });
+      setCreatedItem(saved);
+      setFormData(INITIAL_FORM);
+      setErrors({});
+    } catch (err) {
+      setSubmitError(err.message || 'Something went wrong while saving your report.');
+    }
   };
 
   return (
-    <div className="page-container">
-      <h1>Report a Found Item</h1>
-      <p className="page-subtitle">
-        Help return a misplaced item by posting where you found it.
-      </p>
+    <section className="page-container form-page">
+      <div className="page-header">
+        <h1>Report a Found Item</h1>
+        <p>Help reunite a found item with its owner by listing where you found it and how to claim it.</p>
+      </div>
 
-      {statusMessage && <p className="notice-banner">{statusMessage}</p>}
+      {createdItem && (
+        <div className="alert alert-success" role="status">
+          <CheckCircle size={20} />
+          <div>
+            <strong>Found item reported!</strong> "{createdItem.name}" is now listed for students to search.
+            <div className="alert-actions">
+              <Link to={`/items/${createdItem.id}`} className="btn btn-sm btn-primary">
+                View Item Details
+              </Link>
+              <Link to="/browse" className="btn btn-sm btn-secondary">
+                Browse All Items
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
-      <form className="basic-form" onSubmit={handleSubmit}>
+      {submitError && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle size={20} />
+          <span>{submitError}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="report-form" noValidate>
         <div className="form-group">
-          <label htmlFor="found-name">Item Name</label>
+          <label htmlFor="name">Item Name *</label>
           <input
-            id="found-name"
+            id="name"
             name="name"
             type="text"
-            placeholder="e.g., Blue Student ID Lanyard"
             value={formData.name}
             onChange={handleChange}
+            placeholder="e.g., Blue Insulated Water Bottle"
+            className={errors.name ? 'input-error' : ''}
           />
+          {errors.name && <span className="error-text">{errors.name}</span>}
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="category">Category *</label>
+            <select
+              id="category"
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              className={errors.category ? 'input-error' : ''}
+            >
+              <option value="">Select a category</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            {errors.category && <span className="error-text">{errors.category}</span>}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="date">Date Found *</label>
+            <input
+              id="date"
+              name="date"
+              type="date"
+              value={formData.date}
+              onChange={handleChange}
+              className={errors.date ? 'input-error' : ''}
+            />
+            {errors.date && <span className="error-text">{errors.date}</span>}
+          </div>
         </div>
 
         <div className="form-group">
-          <label htmlFor="found-category">Category</label>
-          <select
-            id="found-category"
-            name="category"
-            value={formData.category}
-            onChange={handleChange}
-          >
-            {CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="found-description">Description</label>
-          <textarea
-            id="found-description"
-            name="description"
-            rows="4"
-            placeholder="Describe the item you found..."
-            value={formData.description}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="found-location">Found Location</label>
+          <label htmlFor="location">Found Location *</label>
           <input
-            id="found-location"
+            id="location"
             name="location"
             type="text"
-            placeholder="e.g., Engineering Block B Cafeteria"
             value={formData.location}
             onChange={handleChange}
+            placeholder="e.g., Cafeteria Near Exit Gate"
+            className={errors.location ? 'input-error' : ''}
           />
+          {errors.location && <span className="error-text">{errors.location}</span>}
         </div>
 
         <div className="form-group">
-          <label htmlFor="found-date">Date Found</label>
-          <input
-            id="found-date"
-            name="date"
-            type="date"
-            value={formData.date}
+          <label htmlFor="description">Description *</label>
+          <textarea
+            id="description"
+            name="description"
+            rows="4"
+            value={formData.description}
             onChange={handleChange}
+            placeholder="Describe visible characteristics of the found item..."
+            className={errors.description ? 'input-error' : ''}
           />
+          {errors.description && <span className="error-text">{errors.description}</span>}
         </div>
 
         <div className="form-group">
-          <label htmlFor="found-contact">Contact Information</label>
+          <label htmlFor="contact">Contact Information / Drop-off Point *</label>
           <input
-            id="found-contact"
+            id="contact"
             name="contact"
             type="text"
-            placeholder="Email, phone, or campus desk location"
             value={formData.contact}
             onChange={handleChange}
+            placeholder="Your email, phone, or campus help desk drop-off point"
+            className={errors.contact ? 'input-error' : ''}
           />
+          {errors.contact && <span className="error-text">{errors.contact}</span>}
         </div>
 
-        <button type="submit" className="btn-primary">
-          Submit Found Report
-        </button>
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary">
+            Submit Found Item Report
+          </button>
+          <Link to="/browse" className="btn btn-secondary">
+            Cancel
+          </Link>
+        </div>
       </form>
-    </div>
+    </section>
   );
 }
-
-export default ReportFound;

@@ -1,42 +1,130 @@
 import sampleItems from '../data/sampleItems';
 
-const STORAGE_KEY = 'campus_lost_found_items';
+const STORAGE_KEY = 'campus_lost_and_found_items';
 
 /**
- * Retrieve all lost and found items.
- * Currently returns static sample items so the starter app runs out of the box.
+ * Returns a numeric timestamp for sorting.
+ * Uses exact submission time (createdAt) if available, otherwise falls back to item.date.
+ */
+function getItemTimestamp(item) {
+  if (item.createdAt) {
+    const ts = Date.parse(item.createdAt);
+    if (!Number.isNaN(ts)) return ts;
+  }
+  if (item.date) {
+    const ts = Date.parse(item.date);
+    if (!Number.isNaN(ts)) return ts;
+  }
+  return 0;
+}
+
+/**
+ * Sorts items from newest to oldest by submission date and time.
+ */
+export function sortItemsByNewest(items) {
+  return [...items].sort((a, b) => getItemTimestamp(b) - getItemTimestamp(a));
+}
+
+/**
+ * Safely retrieves all items from localStorage, ordered newest first.
  */
 export function getItems() {
-  // TODO: Read items from localStorage using STORAGE_KEY.
-  // TODO: If localStorage is empty, initialize it with sampleItems.
-  // TODO: Wrap JSON.parse in a try/catch block to handle corrupted storage data.
-  return sampleItems;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleItems));
+      return sortItemsByNewest(sampleItems);
+    }
+
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleItems));
+      return sortItemsByNewest(sampleItems);
+    }
+
+    return sortItemsByNewest(parsed);
+  } catch (error) {
+    console.error('Failed to read items from localStorage:', error);
+    return sortItemsByNewest(sampleItems);
+  }
 }
 
 /**
- * Save a newly reported lost or found item.
+ * Saves a new lost or found item with an exact submission timestamp.
  */
 export function saveItem(itemData) {
-  // TODO: Read existing items from localStorage (via getItems).
-  // TODO: Generate a unique id (e.g., `item-${Date.now()}`) and merge with itemData.
-  // TODO: Save the updated array back to localStorage with JSON.stringify.
-  console.log('TODO: saveItem called with:', itemData, 'Key:', STORAGE_KEY);
-  return null;
+  const existingItems = getItems();
+
+  const newItem = {
+    id: `item-${Date.now()}`,
+    name: itemData.name.trim(),
+    category: itemData.category,
+    description: itemData.description.trim(),
+    status: itemData.status, // 'lost' or 'found'
+    location: itemData.location.trim(),
+    date: itemData.date,
+    contact: itemData.contact.trim(),
+    claimed: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  const updatedItems = sortItemsByNewest([newItem, ...existingItems]);
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedItems));
+  } catch (error) {
+    console.error('Failed to save item to localStorage:', error);
+    throw new Error('Could not save item. Browser storage may be full or disabled.');
+  }
+
+  return newItem;
 }
 
 /**
- * Find a single item by its ID.
+ * Finds a single item by its ID. Returns null if not found.
  */
 export function getItemById(id) {
-  // TODO: Update to read from localStorage-backed getItems() once persistence is implemented.
+  if (!id) return null;
   const items = getItems();
   return items.find((item) => item.id === id) || null;
 }
 
 /**
- * Reset stored items back to the initial sample dataset.
+ * Updates fields on an existing item (e.g., marking it as claimed/returned).
+ */
+export function updateItem(id, updates) {
+  const items = getItems();
+  let updatedItem = null;
+
+  const nextItems = items.map((item) => {
+    if (item.id === id) {
+      updatedItem = { ...item, ...updates };
+      return updatedItem;
+    }
+    return item;
+  });
+
+  if (!updatedItem) return null;
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sortItemsByNewest(nextItems)));
+  } catch (error) {
+    console.error('Failed to update item in localStorage:', error);
+    throw new Error('Could not update item.');
+  }
+
+  return updatedItem;
+}
+
+/**
+ * Resets localStorage back to the initial sample dataset.
  */
 export function resetStorage() {
-  // TODO: Implement reset logic for testing/demo purposes.
-  console.log('TODO: resetStorage not implemented yet.');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleItems));
+    return sortItemsByNewest(sampleItems);
+  } catch (error) {
+    console.error('Failed to reset localStorage:', error);
+    return sortItemsByNewest(sampleItems);
+  }
 }
