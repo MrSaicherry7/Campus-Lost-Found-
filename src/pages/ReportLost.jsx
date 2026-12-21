@@ -39,7 +39,11 @@ export default function ReportLost() {
     }
 
     try {
-      const saved = saveItem({ ...formData, status: 'lost' });
+      const saved = saveItem({
+  ...formData,
+  status: 'lost',
+  createdAt: new Date().toISOString(),
+});
       setCreatedItem(saved);
       setFormData(INITIAL_FORM);
       setErrors({});
