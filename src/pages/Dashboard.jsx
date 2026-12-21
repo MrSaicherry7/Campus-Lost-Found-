@@ -1,90 +1,199 @@
-import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, ClipboardList } from 'lucide-react';
-import ItemCard from '../components/ItemCard';
-import { getItems } from '../services/storage';
 
-function Dashboard() {
-  const items = getItems();
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { PlusCircle, Search } from 'lucide-react';
+import { getItems } from '../services/storage';
+import ItemCard from '../components/ItemCard';
+
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from 'recharts';
+
+export default function Dashboard() {
+  const [items, setItems] = useState([]);
+
+  useEffect(() => {
+    setItems(getItems());
+  }, []);
+
+  const totalCount = items.length;
+  const lostCount = items.filter(
+    (item) => item.status === 'lost'
+  ).length;
+
+  const foundCount = items.filter(
+    (item) => item.status === 'found'
+  ).length;
+
+  const chartData = [
+    { name: 'Lost Items', value: lostCount },
+    { name: 'Found Items', value: foundCount },
+  ];
+
+  const COLORS = ['#F97316', '#22C55E'];
+
+  const categoryData = Object.values(
+    items.reduce((acc, item) => {
+      const category = item.category || 'Other';
+
+      if (!acc[category]) {
+        acc[category] = { category, count: 0 };
+      }
+
+      acc[category].count += 1;
+
+      return acc;
+    }, {})
+  );
+
   const recentItems = items.slice(0, 4);
 
-  // TODO: Calculate statistics dynamically from stored items in localStorage
-  const staticStats = {
-    total: 10,
-    lost: 5,
-    found: 5,
-  };
-
-  const handleRefresh = () => {
-    // TODO: Reload items from localStorage and update dashboard state
-    console.log('TODO: Refresh dashboard items');
-  };
-
   return (
-    <div className="page-container">
-      <section className="hero-box">
+    <section className="page-container">
+
+      {/* Hero Section */}
+      <div className="hero">
         <h1>Campus Lost &amp; Found</h1>
+
         <p>
-          A central place for students to report lost belongings, post found
-          items, and check recent campus reports.
+          A centralized board for students and campus help desks to report missing items,
+          list found belongings, and reunite them faster.
         </p>
+
         <div className="hero-actions">
-          <Link to="/report-lost" className="btn-primary">
+          <Link to="/report-lost" className="btn btn-primary">
+            <PlusCircle size={18} />
             Report Lost Item
           </Link>
-          <Link to="/report-found" className="btn-secondary">
+
+          <Link to="/report-found" className="btn btn-success">
+            <PlusCircle size={18} />
             Report Found Item
           </Link>
-          <Link to="/browse" className="btn-link">
+
+          <Link to="/browse" className="btn btn-secondary">
+            <Search size={18} />
             Browse All Items
           </Link>
         </div>
-      </section>
+      </div>
 
-      <section className="section-block">
-        <h2>Summary (Static Placeholder)</h2>
-        {/* TODO: Replace hardcoded counts with live counts from getItems() */}
-        <div className="stats-grid">
-          <div className="stat-card">
-            <ClipboardList size={18} />
-            <div>
-              <p className="stat-number">{staticStats.total}</p>
-              <p className="stat-label">Total Reports</p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <AlertCircle size={18} />
-            <div>
-              <p className="stat-number">{staticStats.lost}</p>
-              <p className="stat-label">Lost Items</p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <CheckCircle2 size={18} />
-            <div>
-              <p className="stat-number">{staticStats.found}</p>
-              <p className="stat-label">Found Items</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Statistics Section */}
+      <div className="stats-grid">
 
-      <section className="section-block">
-        <div className="section-header">
-          <h2>Recently Added Sample Items</h2>
-          <button type="button" className="btn-secondary" onClick={handleRefresh}>
-            Refresh List
-          </button>
+        <div className="stat-card">
+          <span className="stat-label">Total Reports</span>
+          <strong className="stat-value">{totalCount}</strong>
         </div>
 
-        {/* TODO: Add empty state if no items exist */}
+        <div className="stat-card stat-lost">
+          <span className="stat-label">Lost Items</span>
+          <strong className="stat-value">{lostCount}</strong>
+        </div>
+
+        <div className="stat-card stat-found">
+          <span className="stat-label">Found Items</span>
+          <strong className="stat-value">{foundCount}</strong>
+        </div>
+
+      </div>
+
+      {/* Analytics Charts Section */}
+      <div className="charts-grid">
+
+        {/* Pie Chart */}
+        <div className="chart-card">
+          <h2>Lost vs Found Items</h2>
+
+          {totalCount > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={70}
+                  outerRadius={110}
+                  paddingAngle={5}
+                  dataKey="value"
+                  nameKey="name"
+                >
+                  {chartData.map((entry, index) => (
+                    <Cell
+                      key={entry.name}
+                      fill={COLORS[index]}
+                    />
+                  ))}
+                </Pie>
+
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p>No reports available to display.</p>
+          )}
+        </div>
+
+        {/* Bar Chart */}
+        <div className="chart-card">
+          <h2>Reports by Category</h2>
+
+          {categoryData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={categoryData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="category" />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Legend />
+
+                <Bar
+                  dataKey="count"
+                  name="Number of Reports"
+                  fill="#6366F1"
+                  radius={[6, 6, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p>No category reports available.</p>
+          )}
+        </div>
+
+      </div>
+
+      {/* Recent Reports Section */}
+      <div className="section-header">
+        <h2>Recent Reports</h2>
+
+        <Link to="/browse" className="link-inline">
+          View all &rarr;
+        </Link>
+      </div>
+
+      {recentItems.length > 0 ? (
         <div className="items-grid">
           {recentItems.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}
         </div>
-      </section>
-    </div>
+      ) : (
+        <div className="empty-state">
+          <p>No items have been reported yet.</p>
+        </div>
+      )}
+
+    </section>
   );
 }
-
-export default Dashboard;
