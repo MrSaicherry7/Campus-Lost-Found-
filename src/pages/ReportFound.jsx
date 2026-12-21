@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, AlertCircle } from 'lucide-react';
@@ -19,13 +20,51 @@ export default function ReportFound() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [createdItem, setCreatedItem] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
+      setErrors((prev) => ({
+        ...prev,
+        [name]: '',
+      }));
     }
+  };
+
+  // Handle camera and gallery image selection
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setSubmitError('Please select a valid image.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setSubmitError('Image size must be less than 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setSubmitError('');
+
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      setImagePreview(reader.result);
+    };
+
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e) => {
@@ -33,18 +72,28 @@ export default function ReportFound() {
     setSubmitError('');
 
     const validationErrors = validateItemForm(formData);
+
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
     try {
-      const saved = saveItem({ ...formData, status: 'found' });
+      const saved = saveItem({
+        ...formData,
+        status: 'found',
+        image: imagePreview,
+        createdAt: new Date().toISOString(),
+      });
+
       setCreatedItem(saved);
       setFormData(INITIAL_FORM);
+      setImagePreview('');
       setErrors({});
     } catch (err) {
-      setSubmitError(err.message || 'Something went wrong while saving your report.');
+      setSubmitError(
+        err.message || 'Something went wrong while saving your report.'
+      );
     }
   };
 
@@ -52,18 +101,27 @@ export default function ReportFound() {
     <section className="page-container form-page">
       <div className="page-header">
         <h1>Report a Found Item</h1>
-        <p>Help reunite a found item with its owner by listing where you found it and how to claim it.</p>
+        <p>
+          Help reunite a found item with its owner by listing where you found it
+          and how to claim it.
+        </p>
       </div>
 
       {createdItem && (
         <div className="alert alert-success" role="status">
           <CheckCircle size={20} />
           <div>
-            <strong>Found item reported!</strong> "{createdItem.name}" is now listed for students to search.
+            <strong>Found item reported!</strong> "{createdItem.name}" is now
+            listed for students to search.
+
             <div className="alert-actions">
-              <Link to={`/items/${createdItem.id}`} className="btn btn-sm btn-primary">
+              <Link
+                to={`/items/${createdItem.id}`}
+                className="btn btn-sm btn-primary"
+              >
                 View Item Details
               </Link>
+
               <Link to="/browse" className="btn btn-sm btn-secondary">
                 Browse All Items
               </Link>
@@ -91,7 +149,9 @@ export default function ReportFound() {
             placeholder="e.g., Blue Insulated Water Bottle"
             className={errors.name ? 'input-error' : ''}
           />
-          {errors.name && <span className="error-text">{errors.name}</span>}
+          {errors.name && (
+            <span className="error-text">{errors.name}</span>
+          )}
         </div>
 
         <div className="form-row">
@@ -105,13 +165,17 @@ export default function ReportFound() {
               className={errors.category ? 'input-error' : ''}
             >
               <option value="">Select a category</option>
+
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
               ))}
             </select>
-            {errors.category && <span className="error-text">{errors.category}</span>}
+
+            {errors.category && (
+              <span className="error-text">{errors.category}</span>
+            )}
           </div>
 
           <div className="form-group">
@@ -124,7 +188,10 @@ export default function ReportFound() {
               onChange={handleChange}
               className={errors.date ? 'input-error' : ''}
             />
-            {errors.date && <span className="error-text">{errors.date}</span>}
+
+            {errors.date && (
+              <span className="error-text">{errors.date}</span>
+            )}
           </div>
         </div>
 
@@ -139,7 +206,10 @@ export default function ReportFound() {
             placeholder="e.g., Cafeteria Near Exit Gate"
             className={errors.location ? 'input-error' : ''}
           />
-          {errors.location && <span className="error-text">{errors.location}</span>}
+
+          {errors.location && (
+            <span className="error-text">{errors.location}</span>
+          )}
         </div>
 
         <div className="form-group">
@@ -153,11 +223,73 @@ export default function ReportFound() {
             placeholder="Describe visible characteristics of the found item..."
             className={errors.description ? 'input-error' : ''}
           />
-          {errors.description && <span className="error-text">{errors.description}</span>}
+
+          {errors.description && (
+            <span className="error-text">{errors.description}</span>
+          )}
+        </div>
+
+        {/* Camera and Gallery Upload */}
+        <div className="form-group">
+          <label>Upload Item Photograph</label>
+
+          <div className="image-upload-actions">
+            <label htmlFor="foundCameraInput" className="btn btn-primary">
+              📷 Take Photo
+            </label>
+
+            <label htmlFor="foundGalleryInput" className="btn btn-secondary">
+              🖼️ Upload from Gallery
+            </label>
+          </div>
+
+          <input
+            id="foundCameraInput"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleImageChange}
+            hidden
+          />
+
+          <input
+            id="foundGalleryInput"
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            hidden
+          />
+
+          {imagePreview && (
+            <div className="image-preview">
+              <img
+                src={imagePreview}
+                alt="Selected found item preview"
+                style={{
+                  width: '200px',
+                  height: '200px',
+                  objectFit: 'cover',
+                  borderRadius: '12px',
+                  marginTop: '15px',
+                }}
+              />
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setImagePreview('')}
+              >
+                Remove Photo
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="form-group">
-          <label htmlFor="contact">Contact Information / Drop-off Point *</label>
+          <label htmlFor="contact">
+            Contact Information / Drop-off Point *
+          </label>
+
           <input
             id="contact"
             name="contact"
@@ -167,13 +299,17 @@ export default function ReportFound() {
             placeholder="Your email, phone, or campus help desk drop-off point"
             className={errors.contact ? 'input-error' : ''}
           />
-          {errors.contact && <span className="error-text">{errors.contact}</span>}
+
+          {errors.contact && (
+            <span className="error-text">{errors.contact}</span>
+          )}
         </div>
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary">
             Submit Found Item Report
           </button>
+
           <Link to="/browse" className="btn btn-secondary">
             Cancel
           </Link>

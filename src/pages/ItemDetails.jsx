@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -10,6 +11,7 @@ import {
   Check,
   CheckCircle,
   AlertCircle,
+  Image,
 } from 'lucide-react';
 import { getItemById, updateItem } from '../services/storage';
 
@@ -24,19 +26,23 @@ export default function ItemDetails() {
 
   const handleCopyContact = async () => {
     if (!item?.contact) return;
+
     try {
       await navigator.clipboard.writeText(item.contact);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback if clipboard API is blocked
       window.prompt('Copy contact information:', item.contact);
     }
   };
 
   const handleToggleClaimed = () => {
     if (!item) return;
-    const updated = updateItem(item.id, { claimed: !item.claimed });
+
+    const updated = updateItem(item.id, {
+      claimed: !item.claimed,
+    });
+
     if (updated) {
       setItem(updated);
     }
@@ -49,9 +55,10 @@ export default function ItemDetails() {
           <AlertCircle size={48} />
           <h1>Item Not Found</h1>
           <p>
-            We couldn&apos;t find an item with ID <code>{id}</code>. It may have been removed or
-            the link might be incorrect.
+            We couldn&apos;t find an item with ID <code>{id}</code>.
+            It may have been removed or the link might be incorrect.
           </p>
+
           <Link to="/browse" className="btn btn-primary">
             <ArrowLeft size={16} />
             Back to Browse Items
@@ -76,14 +83,31 @@ export default function ItemDetails() {
             <span className={`badge ${isLost ? 'badge-lost' : 'badge-found'}`}>
               {isLost ? 'Lost' : 'Found'}
             </span>
+
             {item.claimed && (
               <span className="badge badge-claimed">
                 {isLost ? 'Recovered' : 'Returned / Claimed'}
               </span>
             )}
           </div>
+
           <h1>{item.name}</h1>
         </div>
+
+        {/* Item Photograph */}
+        {item.image ? (
+          <div className="details-image">
+            <img
+              src={item.image}
+              alt={item.name}
+            />
+          </div>
+        ) : (
+          <div className="details-no-image">
+            <Image size={40} />
+            <p>No photograph uploaded for this item.</p>
+          </div>
+        )}
 
         <p className="details-description">{item.description}</p>
 
@@ -109,7 +133,9 @@ export default function ItemDetails() {
           <div className="meta-box">
             <Calendar size={18} />
             <div>
-              <span className="meta-label">{isLost ? 'Date Lost' : 'Date Found'}</span>
+              <span className="meta-label">
+                {isLost ? 'Date Lost' : 'Date Found'}
+              </span>
               <strong>{item.date}</strong>
             </div>
           </div>
@@ -124,7 +150,11 @@ export default function ItemDetails() {
         </div>
 
         <div className="details-actions">
-          <button type="button" className="btn btn-primary" onClick={handleCopyContact}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleCopyContact}
+          >
             {copied ? <Check size={16} /> : <Copy size={16} />}
             {copied ? 'Contact Copied!' : 'Copy Contact Info'}
           </button>

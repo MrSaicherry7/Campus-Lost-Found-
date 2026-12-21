@@ -1,42 +1,49 @@
+
 import sampleItems from '../data/sampleItems';
 
 const STORAGE_KEY = 'campus_lost_and_found_items';
 
 /**
  * Returns a numeric timestamp for sorting.
- * Uses exact submission time (createdAt) if available, otherwise falls back to item.date.
+ * Uses createdAt if available, otherwise falls back to item.date.
  */
 function getItemTimestamp(item) {
   if (item.createdAt) {
     const ts = Date.parse(item.createdAt);
     if (!Number.isNaN(ts)) return ts;
   }
+
   if (item.date) {
     const ts = Date.parse(item.date);
     if (!Number.isNaN(ts)) return ts;
   }
+
   return 0;
 }
 
 /**
- * Sorts items from newest to oldest by submission date and time.
+ * Sorts items from newest to oldest.
  */
 export function sortItemsByNewest(items) {
-  return [...items].sort((a, b) => getItemTimestamp(b) - getItemTimestamp(a));
+  return [...items].sort(
+    (a, b) => getItemTimestamp(b) - getItemTimestamp(a)
+  );
 }
 
 /**
- * Safely retrieves all items from localStorage, ordered newest first.
+ * Retrieves all items from localStorage.
  */
 export function getItems() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+
     if (!raw) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleItems));
       return sortItemsByNewest(sampleItems);
     }
 
     const parsed = JSON.parse(raw);
+
     if (!Array.isArray(parsed)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleItems));
       return sortItemsByNewest(sampleItems);
@@ -50,7 +57,7 @@ export function getItems() {
 }
 
 /**
- * Saves a new lost or found item with an exact submission timestamp.
+ * Saves a new lost or found item, including its photograph.
  */
 export function saveItem(itemData) {
   const existingItems = getItems();
@@ -60,37 +67,52 @@ export function saveItem(itemData) {
     name: itemData.name.trim(),
     category: itemData.category,
     description: itemData.description.trim(),
-    status: itemData.status, // 'lost' or 'found'
+    status: itemData.status,
     location: itemData.location.trim(),
     date: itemData.date,
     contact: itemData.contact.trim(),
+
+    // Save uploaded photograph
+    image: itemData.image || '',
+
     claimed: false,
     createdAt: new Date().toISOString(),
   };
 
-  const updatedItems = sortItemsByNewest([newItem, ...existingItems]);
+  const updatedItems = sortItemsByNewest([
+    newItem,
+    ...existingItems,
+  ]);
 
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedItems));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(updatedItems)
+    );
   } catch (error) {
     console.error('Failed to save item to localStorage:', error);
-    throw new Error('Could not save item. Browser storage may be full or disabled.');
+
+    throw new Error(
+      'Could not save item. Browser storage may be full or disabled. Try a smaller image.'
+    );
   }
 
   return newItem;
 }
 
 /**
- * Finds a single item by its ID. Returns null if not found.
+ * Finds a single item by its ID.
  */
 export function getItemById(id) {
   if (!id) return null;
+
   const items = getItems();
+
   return items.find((item) => item.id === id) || null;
 }
 
 /**
- * Updates fields on an existing item (e.g., marking it as claimed/returned).
+ * Updates an existing item.
  */
 export function updateItem(id, updates) {
   const items = getItems();
@@ -101,13 +123,17 @@ export function updateItem(id, updates) {
       updatedItem = { ...item, ...updates };
       return updatedItem;
     }
+
     return item;
   });
 
   if (!updatedItem) return null;
 
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sortItemsByNewest(nextItems)));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(sortItemsByNewest(nextItems))
+    );
   } catch (error) {
     console.error('Failed to update item in localStorage:', error);
     throw new Error('Could not update item.');
@@ -117,11 +143,15 @@ export function updateItem(id, updates) {
 }
 
 /**
- * Resets localStorage back to the initial sample dataset.
+ * Resets localStorage to the initial sample dataset.
  */
 export function resetStorage() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleItems));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(sampleItems)
+    );
+
     return sortItemsByNewest(sampleItems);
   } catch (error) {
     console.error('Failed to reset localStorage:', error);

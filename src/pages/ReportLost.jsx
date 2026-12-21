@@ -19,6 +19,7 @@ export default function ReportLost() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [createdItem, setCreatedItem] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -27,6 +28,33 @@ export default function ReportLost() {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
+  const handleImageChange = (e) => {
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    setSubmitError('Please select a valid image.');
+    e.target.value = '';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setSubmitError('Image size must be less than 5 MB.');
+    e.target.value = '';
+    return;
+  }
+
+  setSubmitError('');
+
+const reader = new FileReader();
+
+reader.onloadend = () => {
+  setImagePreview(reader.result);
+};
+
+reader.readAsDataURL(file);
+};
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -39,11 +67,7 @@ export default function ReportLost() {
     }
 
     try {
-      const saved = saveItem({
-  ...formData,
-  status: 'lost',
-  createdAt: new Date().toISOString(),
-});
+      const saved = saveItem({ ...formData, status: 'lost' });
       setCreatedItem(saved);
       setFormData(INITIAL_FORM);
       setErrors({});
@@ -159,6 +183,60 @@ export default function ReportLost() {
           />
           {errors.description && <span className="error-text">{errors.description}</span>}
         </div>
+        <div className="form-group">
+  <label>Upload Item Photograph</label>
+
+  <div className="image-upload-actions">
+    <label htmlFor="cameraInput" className="btn btn-primary">
+      📷 Take Photo
+    </label>
+
+    <label htmlFor="galleryInput" className="btn btn-secondary">
+      🖼️ Upload from Gallery
+    </label>
+  </div>
+
+  <input
+    id="cameraInput"
+    type="file"
+    accept="image/*"
+    capture="environment"
+    onChange={handleImageChange}
+    hidden
+  />
+
+  <input
+    id="galleryInput"
+    type="file"
+    accept="image/*"
+    onChange={handleImageChange}
+    hidden
+  />
+
+  {imagePreview && (
+    <div className="image-preview">
+      <img
+        src={imagePreview}
+        alt="Selected item preview"
+        style={{
+          width: '200px',
+          height: '200px',
+          objectFit: 'cover',
+          borderRadius: '12px',
+          marginTop: '15px',
+        }}
+      />
+
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => setImagePreview('')}
+      >
+        Remove Photo
+      </button>
+    </div>
+  )}
+</div>
 
         <div className="form-group">
           <label htmlFor="contact">Contact Information *</label>
